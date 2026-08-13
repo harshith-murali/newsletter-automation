@@ -66,6 +66,27 @@ Google Doc.
   with fewer or zero infographics — don't fabricate numbers to fill a chart.
 - Keep infographic chart specs and the doc spec in `.tmp/` — they're disposable
   and regenerated each run.
+- Uploaded chart images are set to "anyone with the link can view" on Drive so
+  they render inline in the Doc. Flag this to the user if the content is sensitive.
+
+### OAuth troubleshooting (learned 2026-08-13)
+- **"invalid scope / refers to a newer scope outside this legacy API"**: the
+  `documents` and `drive.file` scope strings themselves are valid, but Google's
+  OAuth consent screen (Testing mode) requires them to be added *explicitly* on
+  the consent screen's Scopes/Data Access step — not just requested by the code.
+  Fix: Google Cloud Console → APIs & Services → OAuth consent screen → Data
+  Access → Add or Remove Scopes → manually paste in both scope URLs → Save.
+- **"Access blocked... Error 403: access_denied"**: the signing-in Google account
+  isn't on the app's Test users list. Fix: same OAuth consent screen → Test users
+  → Add Users → add the exact email being used to sign in. Takes effect almost
+  immediately, but if a retry still fails, delete `token.json` and rerun to force
+  a fresh consent flow rather than reusing a half-completed auth attempt.
+- Always confirm the test user is added under the **same Cloud project** that
+  issued `credentials.json` (check `client_id`/`project_id` inside the file) —
+  adding it under the wrong project silently does nothing.
+- If a `create_google_doc.py` run is killed mid-consent (e.g. retried too early),
+  kill any lingering `create_google_doc.py` process and delete `token.json`
+  before rerunning — a stale local callback server can eat the next attempt.
 
 ## Open Questions / Future Improvements
 - Tech stack currently: WebSearch (research) + matplotlib (charts) + Google Docs
